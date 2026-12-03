@@ -4,7 +4,7 @@ go 1.26.11
 
 require (
 	github.com/gkoos/confluence2md-indexer v1.3.0
-	github.com/mark3labs/mcp-go v1.3.0
+	github.com/mark3labs/mcp-go v1.6.0
 )
 
 require (
