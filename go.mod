@@ -3,8 +3,8 @@ module github.com/gkoos/confluence2md-mcp
 go 1.26.11
 
 require (
-	github.com/gkoos/confluence2md-indexer v1.3.0
-	github.com/mark3labs/mcp-go v1.3.0
+	github.com/gkoos/confluence2md-indexer v1.4.1
+	github.com/mark3labs/mcp-go v1.7.0
 )
 
 require (
@@ -28,8 +28,8 @@ require (
 	github.com/subosito/gotenv v1.6.0 // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/sys v0.46.0 // indirect
-	golang.org/x/text v0.28.0 // indirect
+	golang.org/x/sys v0.49.0 // indirect
+	golang.org/x/text v0.44.0 // indirect
 	modernc.org/libc v1.74.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.11.0 // indirect
