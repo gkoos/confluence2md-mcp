@@ -1,9 +1,9 @@
-module github.com/gkoos/confluence2md-mcp
+module github.com/gkoos/eris-mcp
 
 go 1.26.12
 
 require (
-	github.com/gkoos/confluence2md-indexer v1.5.0
+	github.com/gkoos/eris v1.6.0
 	github.com/mark3labs/mcp-go v1.3.0
 )
 

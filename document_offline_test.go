@@ -50,7 +50,7 @@ func TestOfflineDocumentToolsReadWholeDocumentsAndSections(t *testing.T) {
 
 	sendMCP(t, session.stdin, map[string]any{"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": map[string]any{}})
 	toolsMsg := readMCP(t, session.reader, 15*time.Second)
-	for _, name := range []string{"get_document", "get_section", "confluence.get_document", "confluence.get_section"} {
+	for _, name := range []string{"get_document", "get_section", "eris.get_document", "eris.get_section"} {
 		assertHasTool(t, toolsMsg, name)
 	}
 

@@ -42,7 +42,7 @@ Then read the new release's `docs/output-reference.md`. If a payload field or a 
 
 ## When a tool or an argument changes
 
-- `arguments.go` is the single definition of the shared search surface; an argument added there reaches both `confluence.search` and `confluence.facets`.
+- `arguments.go` is the single definition of the shared search surface; an argument added there reaches both `eris.search` and `eris.facets`.
 - Update the README argument table, and the Response reference when the payload shape changes.
 - Update `docs/platform.md` when the tool list or a tool's one-line role changes.
 - Extend the offline tests when the argument changes what the indexer returns; the fixture corpus in `main_offline_test.go` is where new cases go.

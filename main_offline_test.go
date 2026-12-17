@@ -21,7 +21,7 @@ import (
 // indexerModuleVersion pins the indexer release that builds the fixture index. It
 // matches the version this module requires, so the test follows the same paths a
 // release build takes.
-const indexerModuleVersion = "v1.5.0"
+const indexerModuleVersion = "v1.6.0"
 
 var (
 	installIndexerOnce sync.Once
@@ -31,29 +31,29 @@ var (
 
 // indexerBinary installs the indexer CLI once per test run. The CLI builds the
 // index in its own module context, and the fixture uses the default offline
-// provider, so no API key or network service is involved. CONFLUENCE2MD_INDEXER_BIN
+// provider, so no API key or network service is involved. ERIS_BIN
 // names a prebuilt CLI instead, for testing against an unreleased indexer.
 func indexerBinary(t *testing.T) string {
 	t.Helper()
 
-	if bin := os.Getenv("CONFLUENCE2MD_INDEXER_BIN"); bin != "" {
+	if bin := os.Getenv("ERIS_BIN"); bin != "" {
 		return bin
 	}
 
 	installIndexerOnce.Do(func() {
-		binDir, err := os.MkdirTemp("", "confluence2md-indexer-bin")
+		binDir, err := os.MkdirTemp("", "eris-bin")
 		if err != nil {
 			installIndexerErr = err
 			return
 		}
 
-		exeName := "confluence2md-indexer"
+		exeName := "eris"
 		if runtime.GOOS == "windows" {
 			exeName += ".exe"
 		}
 
 		cmd := exec.Command("go", "install",
-			"github.com/gkoos/confluence2md-indexer/cmd/confluence2md-indexer@"+indexerModuleVersion)
+			"github.com/gkoos/eris/cmd/eris@"+indexerModuleVersion)
 		cmd.Env = append(os.Environ(), "GOBIN="+binDir)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			installIndexerErr = fmt.Errorf("go install indexer: %w\n%s", err, out)
@@ -144,7 +144,7 @@ func buildIndex(t *testing.T, corpus string) string {
 
 	dbPath := filepath.Join(t.TempDir(), "index.db")
 	cmd := exec.Command(indexerBinary(t), "index", corpus, "--db", dbPath, "--rebuild")
-	cmd.Env = append(os.Environ(), "CONFLUENCE2MD_EMBEDDING_PROVIDER=bow-local")
+	cmd.Env = append(os.Environ(), "ERIS_EMBEDDING_PROVIDER=bow-local")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("build fixture index: %v\n%s", err, out)
 	}
@@ -168,7 +168,7 @@ func startSession(t *testing.T, dbPath string, extraEnv ...string) *mcpSession {
 	t.Cleanup(cancel)
 
 	cmd := exec.CommandContext(ctx, buildServerBinary(t))
-	cmd.Env = append(append(os.Environ(), "CONFLUENCE_INDEX_DB="+dbPath), extraEnv...)
+	cmd.Env = append(append(os.Environ(), "ERIS_DB="+dbPath), extraEnv...)
 
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -315,7 +315,7 @@ func TestOfflineLegacyIndexIsRefusedByEveryTool(t *testing.T) {
 	}
 
 	session := startSession(t, dbPath)
-	for i, tool := range []string{"confluence.list_spaces", "confluence.stats"} {
+	for i, tool := range []string{"eris.list_spaces", "eris.stats"} {
 		text, isError := toolResult(t, session.call(10+i, tool, map[string]any{}))
 		if !isError || !strings.Contains(text, "--rebuild") {
 			t.Fatalf("%s on a legacy index = %q (error=%v), want rebuild guidance", tool, text, isError)
@@ -323,16 +323,16 @@ func TestOfflineLegacyIndexIsRefusedByEveryTool(t *testing.T) {
 	}
 }
 
-// TestOfflineGenericToolNamesAnswerLikeTheConfluenceNames checks that each tool is also
+// TestOfflineGenericToolNamesAnswerLikeThePrefixedNames checks that each tool is also
 // registered under its bare name and echoes the name the client called.
-func TestOfflineGenericToolNamesAnswerLikeTheConfluenceNames(t *testing.T) {
+func TestOfflineGenericToolNamesAnswerLikeThePrefixedNames(t *testing.T) {
 	session := startSession(t, buildIndex(t, writeCorpus(t)))
 
 	sendMCP(t, session.stdin, map[string]any{"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": map[string]any{}})
 	toolsMsg := readMCP(t, session.reader, 15*time.Second)
 	for _, suffix := range []string{"search", "list_spaces", "list_sources", "stats", "facets"} {
 		assertHasTool(t, toolsMsg, suffix)
-		assertHasTool(t, toolsMsg, "confluence."+suffix)
+		assertHasTool(t, toolsMsg, "eris."+suffix)
 	}
 
 	for i, suffix := range []string{"search", "list_spaces", "list_sources", "stats", "facets"} {
@@ -342,15 +342,15 @@ func TestOfflineGenericToolNamesAnswerLikeTheConfluenceNames(t *testing.T) {
 		}
 
 		generic := toolPayload(t, session.call(10+2*i, suffix, args))
-		legacy := toolPayload(t, session.call(11+2*i, "confluence."+suffix, args))
+		prefixed := toolPayload(t, session.call(11+2*i, "eris."+suffix, args))
 
-		if generic["tool"] != suffix || legacy["tool"] != "confluence."+suffix {
-			t.Fatalf("%s: tool fields = %v / %v, want each to echo the called name", suffix, generic["tool"], legacy["tool"])
+		if generic["tool"] != suffix || prefixed["tool"] != "eris."+suffix {
+			t.Fatalf("%s: tool fields = %v / %v, want each to echo the called name", suffix, generic["tool"], prefixed["tool"])
 		}
 		delete(generic, "tool")
-		delete(legacy, "tool")
-		if !reflect.DeepEqual(generic, legacy) {
-			t.Fatalf("%s: the generic and confluence.* payloads differ:\n%v\n%v", suffix, generic, legacy)
+		delete(prefixed, "tool")
+		if !reflect.DeepEqual(generic, prefixed) {
+			t.Fatalf("%s: the generic and eris.* payloads differ:\n%v\n%v", suffix, generic, prefixed)
 		}
 	}
 }
@@ -369,12 +369,12 @@ func TestOfflineIndexServesSearchAndSpaces(t *testing.T) {
 	})
 	toolsMsg := readMCP(t, session.reader, 15*time.Second)
 	assertResponseID(t, toolsMsg, 2)
-	assertHasTool(t, toolsMsg, "confluence.search")
-	assertHasTool(t, toolsMsg, "confluence.list_spaces")
-	assertHasTool(t, toolsMsg, "confluence.stats")
-	assertHasTool(t, toolsMsg, "confluence.facets")
+	assertHasTool(t, toolsMsg, "eris.search")
+	assertHasTool(t, toolsMsg, "eris.list_spaces")
+	assertHasTool(t, toolsMsg, "eris.stats")
+	assertHasTool(t, toolsMsg, "eris.facets")
 
-	spacesPayload := toolPayload(t, session.call(3, "confluence.list_spaces", map[string]any{}))
+	spacesPayload := toolPayload(t, session.call(3, "eris.list_spaces", map[string]any{}))
 	if got := spacesPayload["schemaVersion"]; got != schemaVersion {
 		t.Fatalf("schemaVersion = %v, want %q", got, schemaVersion)
 	}
@@ -389,7 +389,7 @@ func TestOfflineIndexServesSearchAndSpaces(t *testing.T) {
 		t.Fatalf("spaces = %v, want [ENG OPS]", spaces)
 	}
 
-	scoped := toolPayload(t, session.call(4, "confluence.search", map[string]any{
+	scoped := toolPayload(t, session.call(4, "eris.search", map[string]any{
 		"query": "apple", "mode": "hybrid", "spaces": []string{"ENG"}, "topK": 5,
 	}))
 	if titles := resultTitles(t, scoped); len(titles) != 1 || titles[0] != "Apple Runbook" {
@@ -398,14 +398,14 @@ func TestOfflineIndexServesSearchAndSpaces(t *testing.T) {
 
 	// The same query in the other space returns that space's page: the ops page
 	// mentions the word too, so the filter (not the text) decides the result.
-	scopedOps := toolPayload(t, session.call(5, "confluence.search", map[string]any{
+	scopedOps := toolPayload(t, session.call(5, "eris.search", map[string]any{
 		"query": "apple", "mode": "hybrid", "spaces": []string{"OPS"},
 	}))
 	if titles := resultTitles(t, scopedOps); len(titles) != 1 || titles[0] != "On-call Handbook" {
 		t.Fatalf("OPS search returned %v, want [On-call Handbook]", titles)
 	}
 
-	unknown := toolPayload(t, session.call(6, "confluence.search", map[string]any{
+	unknown := toolPayload(t, session.call(6, "eris.search", map[string]any{
 		"query": "apple", "mode": "hybrid", "spaces": []string{"NONE"},
 	}))
 	if unknown["results"] == nil {
@@ -421,21 +421,21 @@ func TestOfflineIndexServesSearchAndSpaces(t *testing.T) {
 // that lexical mode still works in that process.
 func TestOfflineIndexSurfacesProviderMismatch(t *testing.T) {
 	dbPath := buildIndex(t, writeCorpus(t))
-	session := startSession(t, dbPath, "CONFLUENCE2MD_EMBEDDING_DIM=512")
+	session := startSession(t, dbPath, "ERIS_EMBEDDING_DIM=512")
 
-	text, isError := toolResult(t, session.call(2, "confluence.search", map[string]any{
+	text, isError := toolResult(t, session.call(2, "eris.search", map[string]any{
 		"query": "apple", "mode": "hybrid",
 	}))
 	if !isError {
 		t.Fatalf("expected a tool error for a mismatched provider, got: %s", text)
 	}
-	for _, want := range []string{"embedding mismatch", "bow-local", "mode=lexical", "CONFLUENCE2MD_EMBEDDING_*"} {
+	for _, want := range []string{"embedding mismatch", "bow-local", "mode=lexical", "ERIS_EMBEDDING_*"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("mismatch error %q does not mention %q", text, want)
 		}
 	}
 
-	lexical, lexicalError := toolResult(t, session.call(3, "confluence.search", map[string]any{
+	lexical, lexicalError := toolResult(t, session.call(3, "eris.search", map[string]any{
 		"query": "apple", "mode": "lexical",
 	}))
 	if lexicalError {
@@ -449,7 +449,7 @@ func TestOfflineIndexShapesResults(t *testing.T) {
 	dbPath := buildIndex(t, writeCorpus(t))
 	session := startSession(t, dbPath)
 
-	grouped := toolPayload(t, session.call(2, "confluence.search", map[string]any{
+	grouped := toolPayload(t, session.call(2, "eris.search", map[string]any{
 		"query": "deployment", "mode": "hybrid", "group": "document",
 	}))
 	if got := grouped["total"]; got != float64(1) {
@@ -467,21 +467,21 @@ func TestOfflineIndexShapesResults(t *testing.T) {
 		t.Fatalf("grouped result = %v, want the page with chunkCount 2", page)
 	}
 
-	chunked := toolPayload(t, session.call(3, "confluence.search", map[string]any{
+	chunked := toolPayload(t, session.call(3, "eris.search", map[string]any{
 		"query": "deployment", "mode": "hybrid", "topK": 10,
 	}))
 	if got := chunked["count"]; got != float64(2) {
 		t.Fatalf("chunked count = %v, want 2 chunks", got)
 	}
 
-	capped := toolPayload(t, session.call(4, "confluence.search", map[string]any{
+	capped := toolPayload(t, session.call(4, "eris.search", map[string]any{
 		"query": "deployment", "mode": "hybrid", "maxPerPage": 1,
 	}))
 	if got := capped["count"]; got != float64(1) {
 		t.Fatalf("capped count = %v, want 1 chunk", got)
 	}
 
-	apple := toolPayload(t, session.call(5, "confluence.search", map[string]any{
+	apple := toolPayload(t, session.call(5, "eris.search", map[string]any{
 		"query": "apple", "mode": "hybrid", "topK": 5,
 	}))
 	appleResults, ok := apple["results"].([]any)
@@ -501,7 +501,7 @@ func TestOfflineIndexShapesResults(t *testing.T) {
 	}
 
 	// Facets count the matching documents, not the returned rows: topK is 1 here.
-	faceted := toolPayload(t, session.call(6, "confluence.search", map[string]any{
+	faceted := toolPayload(t, session.call(6, "eris.search", map[string]any{
 		"query": "apple", "mode": "hybrid", "facets": []string{"space", "author"}, "topK": 1,
 	}))
 	facets, ok := faceted["facets"].(map[string]any)
@@ -519,7 +519,7 @@ func TestOfflineIndexShapesResults(t *testing.T) {
 }
 
 // TestOfflineConfigFileSuppliesTheIndexAndDefaults runs the server with a config file and
-// no CONFLUENCE_INDEX_DB, then edits the file to show that no restart is needed.
+// no ERIS_DB, then edits the file to show that no restart is needed.
 func TestOfflineConfigFileSuppliesTheIndexAndDefaults(t *testing.T) {
 	dbPath := buildIndex(t, writeCorpus(t))
 	configPath := filepath.Join(t.TempDir(), "config.yaml")
@@ -531,9 +531,9 @@ func TestOfflineConfigFileSuppliesTheIndexAndDefaults(t *testing.T) {
 	}
 	writeConfigFile(1)
 
-	session := startSession(t, "", "CONFLUENCE_INDEX_DB=", "CONFLUENCE_INDEX_CONFIG="+configPath)
+	session := startSession(t, "", "ERIS_DB=", "ERIS_CONFIG="+configPath)
 
-	first := toolPayload(t, session.call(2, "confluence.search", map[string]any{"query": "apple", "mode": "lexical"}))
+	first := toolPayload(t, session.call(2, "eris.search", map[string]any{"query": "apple", "mode": "lexical"}))
 	if first["count"] != float64(1) {
 		t.Fatalf("count = %v, want the configured top_k of 1", first["count"])
 	}
@@ -542,12 +542,12 @@ func TestOfflineConfigFileSuppliesTheIndexAndDefaults(t *testing.T) {
 	}
 
 	writeConfigFile(2)
-	second := toolPayload(t, session.call(3, "confluence.search", map[string]any{"query": "apple", "mode": "lexical"}))
+	second := toolPayload(t, session.call(3, "eris.search", map[string]any{"query": "apple", "mode": "lexical"}))
 	if second["count"] != float64(2) {
 		t.Fatalf("count = %v, want 2 after the file changed without a restart", second["count"])
 	}
 
-	overridden := toolPayload(t, session.call(4, "confluence.search", map[string]any{"query": "apple", "mode": "lexical", "topK": 1}))
+	overridden := toolPayload(t, session.call(4, "eris.search", map[string]any{"query": "apple", "mode": "lexical", "topK": 1}))
 	if overridden["count"] != float64(1) {
 		t.Fatalf("count = %v, want the topK argument to beat the file", overridden["count"])
 	}
@@ -563,14 +563,14 @@ func TestOfflineFilesOnlyIndexHasNoSpaces(t *testing.T) {
 
 	dbPath := filepath.Join(t.TempDir(), "files.db")
 	cmd := exec.Command(indexerBinary(t), "index", "--source", "notes="+notes, "--db", dbPath, "--rebuild")
-	cmd.Env = append(os.Environ(), "CONFLUENCE2MD_EMBEDDING_PROVIDER=bow-local")
+	cmd.Env = append(os.Environ(), "ERIS_EMBEDDING_PROVIDER=bow-local")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("build files index: %v\n%s", err, out)
 	}
 
 	session := startSession(t, dbPath)
 
-	spaces := toolPayload(t, session.call(2, "confluence.list_spaces", map[string]any{}))
+	spaces := toolPayload(t, session.call(2, "eris.list_spaces", map[string]any{}))
 	if spaces["count"] != float64(0) {
 		t.Fatalf("count = %v, want 0", spaces["count"])
 	}
@@ -578,7 +578,7 @@ func TestOfflineFilesOnlyIndexHasNoSpaces(t *testing.T) {
 		t.Fatalf("spaces = %v, want an empty array rather than null", spaces["spaces"])
 	}
 
-	search := toolPayload(t, session.call(3, "confluence.search", map[string]any{
+	search := toolPayload(t, session.call(3, "eris.search", map[string]any{
 		"query": "apple", "mode": "lexical", "facets": []string{"space", "author", "source"},
 	}))
 	results, _ := search["results"].([]any)
@@ -602,14 +602,14 @@ func TestOfflineMultiSourceIndexListsFiltersAndFacetsSources(t *testing.T) {
 	dbPath := filepath.Join(t.TempDir(), "multi.db")
 	cmd := exec.Command(indexerBinary(t), "index",
 		"--source", "wiki="+writeCorpus(t), "--source", "notes="+notes, "--db", dbPath, "--rebuild")
-	cmd.Env = append(os.Environ(), "CONFLUENCE2MD_EMBEDDING_PROVIDER=bow-local")
+	cmd.Env = append(os.Environ(), "ERIS_EMBEDDING_PROVIDER=bow-local")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("build multi-source index: %v\n%s", err, out)
 	}
 
 	session := startSession(t, dbPath)
 
-	listed := toolPayload(t, session.call(2, "confluence.list_sources", map[string]any{}))
+	listed := toolPayload(t, session.call(2, "eris.list_sources", map[string]any{}))
 	if listed["count"] != float64(2) {
 		t.Fatalf("source count = %v, want 2: %v", listed["count"], listed)
 	}
@@ -626,7 +626,7 @@ func TestOfflineMultiSourceIndexListsFiltersAndFacetsSources(t *testing.T) {
 		t.Fatalf("notes source = %v, want files with 1 document", byID["notes"])
 	}
 
-	filtered := toolPayload(t, session.call(3, "confluence.search", map[string]any{
+	filtered := toolPayload(t, session.call(3, "eris.search", map[string]any{
 		"query": "apple", "mode": "lexical", "sources": []string{"notes"},
 	}))
 	results, _ := filtered["results"].([]any)
@@ -638,7 +638,7 @@ func TestOfflineMultiSourceIndexListsFiltersAndFacetsSources(t *testing.T) {
 		t.Fatalf("filtered result = %v, want the notes file with a source-prefixed id", first)
 	}
 
-	faceted := toolPayload(t, session.call(4, "confluence.facets", map[string]any{"query": "apple", "mode": "lexical"}))
+	faceted := toolPayload(t, session.call(4, "eris.facets", map[string]any{"query": "apple", "mode": "lexical"}))
 	buckets, _ := faceted["facets"].(map[string]any)
 	bySource, ok := buckets["source"].(map[string]any)
 	if !ok || bySource["wiki"] != float64(2) || bySource["notes"] != float64(1) {
@@ -652,9 +652,9 @@ func TestOfflineIndexReportsStatsAndFacets(t *testing.T) {
 	dbPath := buildIndex(t, writeCorpus(t))
 	session := startSession(t, dbPath)
 
-	stats := toolPayload(t, session.call(2, "confluence.stats", map[string]any{}))
-	if stats["tool"] != "confluence.stats" {
-		t.Fatalf("tool = %v, want confluence.stats", stats["tool"])
+	stats := toolPayload(t, session.call(2, "eris.stats", map[string]any{}))
+	if stats["tool"] != "eris.stats" {
+		t.Fatalf("tool = %v, want eris.stats", stats["tool"])
 	}
 	inner, ok := stats["stats"].(map[string]any)
 	if !ok {
@@ -675,9 +675,9 @@ func TestOfflineIndexReportsStatsAndFacets(t *testing.T) {
 		t.Fatalf("corpus = %v, want the crawl and the index timestamp", inner["corpus"])
 	}
 
-	facets := toolPayload(t, session.call(3, "confluence.facets", map[string]any{"query": "apple"}))
-	if facets["tool"] != "confluence.facets" {
-		t.Fatalf("tool = %v, want confluence.facets", facets["tool"])
+	facets := toolPayload(t, session.call(3, "eris.facets", map[string]any{"query": "apple"}))
+	if facets["tool"] != "eris.facets" {
+		t.Fatalf("tool = %v, want eris.facets", facets["tool"])
 	}
 	if facets["total"] != float64(2) {
 		t.Fatalf("total = %v, want 2 matching documents", facets["total"])
@@ -700,7 +700,7 @@ func TestOfflineIndexReportsStatsAndFacets(t *testing.T) {
 
 	// A page with two matching chunks must still count once: the tool groups by document,
 	// so the total agrees with the buckets instead of reporting chunks.
-	multi := toolPayload(t, session.call(4, "confluence.facets", map[string]any{"query": "deployment"}))
+	multi := toolPayload(t, session.call(4, "eris.facets", map[string]any{"query": "deployment"}))
 	if multi["total"] != float64(1) {
 		t.Fatalf("multi-chunk total = %v, want 1 document", multi["total"])
 	}

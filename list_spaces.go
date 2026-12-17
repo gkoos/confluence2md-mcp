@@ -8,18 +8,18 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gkoos/confluence2md-indexer/pkg/indexerapi"
+	"github.com/gkoos/eris/pkg/indexerapi"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )
 
-// listSpacesTool registers confluence.list_spaces, which lets a model discover the
+// listSpacesTool registers eris.list_spaces, which lets a model discover the
 // spaces an index contains instead of guessing space keys for filters.
 func listSpacesTool(s *server.MCPServer, name string) {
 	tool := mcp.NewTool(name,
 		mcp.WithDescription("List the Confluence space keys present in a local SQLite index"),
 		mcp.WithString("dbPath",
-			mcp.Description("Optional path to SQLite DB. Defaults to CONFLUENCE_INDEX_DB, then the configuration file, then confluence2md-index.db"),
+			mcp.Description("Optional path to SQLite DB. Defaults to ERIS_DB, then the configuration file, then eris.db"),
 		),
 	)
 
@@ -62,7 +62,7 @@ func listSpaces(ctx context.Context, dbPath string) ([]string, error) {
 	// Refuse a missing file before opening it: sqlite would create an empty database,
 	// which hides a mistyped path behind an empty space list.
 	if _, err := os.Stat(absPath); err != nil {
-		return nil, fmt.Errorf("open index %s: %v; build one with: confluence2md-indexer index <folder>", absPath, err)
+		return nil, fmt.Errorf("open index %s: %v; build one with: eris index <folder>", absPath, err)
 	}
 
 	spaces, err := indexerapi.Spaces(ctx, absPath)

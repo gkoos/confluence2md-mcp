@@ -1,15 +1,15 @@
 version: 2
 
-project_name: confluence2md-mcp
+project_name: eris-mcp
 
 before:
   hooks:
     - go mod download
 
 builds:
-  - id: confluence2md-mcp
+  - id: eris-mcp
     main: .
-    binary: confluence2md-mcp
+    binary: eris-mcp
     env:
       - CGO_ENABLED=0
     ldflags:

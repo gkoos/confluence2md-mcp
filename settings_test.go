@@ -21,7 +21,7 @@ func writeConfig(t *testing.T, body string) string {
 func clearConfigEnv(t *testing.T) {
 	t.Helper()
 
-	for _, name := range []string{envIndexDB, envIndexConfig, envIndexerConfig} {
+	for _, name := range []string{envDB, envConfig} {
 		t.Setenv(name, "")
 	}
 	t.Chdir(t.TempDir())
@@ -45,7 +45,7 @@ func TestNoConfigFileKeepsBuiltInBehaviour(t *testing.T) {
 
 func TestConfigFileSuppliesDefaultsAndArgumentsOverrideThem(t *testing.T) {
 	clearConfigEnv(t)
-	t.Setenv(envIndexConfig, writeConfig(t, `
+	t.Setenv(envConfig, writeConfig(t, `
 db:
   path: from-config.db
 query:
@@ -82,13 +82,13 @@ query:
 
 func TestDBPathPrecedence(t *testing.T) {
 	clearConfigEnv(t)
-	t.Setenv(envIndexConfig, writeConfig(t, "db:\n  path: from-config.db\n"))
+	t.Setenv(envConfig, writeConfig(t, "db:\n  path: from-config.db\n"))
 
 	if got, _ := dbPathFor(nil); got != "from-config.db" {
 		t.Fatalf("file db = %q, want from-config.db", got)
 	}
 
-	t.Setenv(envIndexDB, "from-env.db")
+	t.Setenv(envDB, "from-env.db")
 	if got, _ := dbPathFor(nil); got != "from-env.db" {
 		t.Fatalf("env must beat the file: %q", got)
 	}
@@ -100,7 +100,7 @@ func TestDBPathPrecedence(t *testing.T) {
 func TestConfigFileIsReadOnEveryCall(t *testing.T) {
 	clearConfigEnv(t)
 	path := writeConfig(t, "query:\n  top_k: 5\n")
-	t.Setenv(envIndexConfig, path)
+	t.Setenv(envConfig, path)
 
 	first, _, err := buildQueryRequest("page", map[string]any{}, time.Now().UTC())
 	if err != nil || first.TopK != 5 {
@@ -118,7 +118,7 @@ func TestConfigFileIsReadOnEveryCall(t *testing.T) {
 
 func TestConfigEmbeddingLayersBelowEnvironmentAndArguments(t *testing.T) {
 	clearConfigEnv(t)
-	t.Setenv(envIndexConfig, writeConfig(t, "embedding:\n  provider: bow-local\n  dimension: 128\n  context: title\n"))
+	t.Setenv(envConfig, writeConfig(t, "embedding:\n  provider: bow-local\n  dimension: 128\n  context: title\n"))
 
 	req, _, err := buildQueryRequest("page", map[string]any{}, time.Now().UTC())
 	if err != nil {
@@ -128,7 +128,7 @@ func TestConfigEmbeddingLayersBelowEnvironmentAndArguments(t *testing.T) {
 		t.Fatalf("file embedding lost: %+v", req.Embedding)
 	}
 
-	t.Setenv("CONFLUENCE2MD_EMBEDDING_DIM", "256")
+	t.Setenv("ERIS_EMBEDDING_DIM", "256")
 	req, _, err = buildQueryRequest("page", map[string]any{}, time.Now().UTC())
 	if err != nil || req.Embedding.Dimension != 256 {
 		t.Fatalf("environment must beat the file: %+v err=%v", req.Embedding, err)
@@ -142,7 +142,7 @@ func TestConfigEmbeddingLayersBelowEnvironmentAndArguments(t *testing.T) {
 
 func TestLexicalQueryIgnoresBrokenEmbeddingEnvironment(t *testing.T) {
 	clearConfigEnv(t)
-	t.Setenv("CONFLUENCE2MD_EMBEDDING_DIM", "not-a-number")
+	t.Setenv("ERIS_EMBEDDING_DIM", "not-a-number")
 
 	if _, _, err := buildQueryRequest("page", map[string]any{"mode": "lexical"}, time.Now().UTC()); err != nil {
 		t.Fatalf("lexical must not need embedding settings: %v", err)
@@ -154,7 +154,7 @@ func TestLexicalQueryIgnoresBrokenEmbeddingEnvironment(t *testing.T) {
 
 func TestBrokenConfigFileIsAToolError(t *testing.T) {
 	clearConfigEnv(t)
-	t.Setenv(envIndexConfig, filepath.Join(t.TempDir(), "absent.yaml"))
+	t.Setenv(envConfig, filepath.Join(t.TempDir(), "absent.yaml"))
 
 	_, _, err := buildQueryRequest("page", map[string]any{}, time.Now().UTC())
 	if err == nil || !strings.Contains(err.Error(), "configuration file") {
@@ -167,7 +167,7 @@ func TestBrokenConfigFileIsAToolError(t *testing.T) {
 
 func TestSuppliedEmbeddingArgumentsCanClearConfiguredValues(t *testing.T) {
 	clearConfigEnv(t)
-	t.Setenv(envIndexConfig, writeConfig(t, `
+	t.Setenv(envConfig, writeConfig(t, `
 embedding:
   provider: bow-local
   dimension: 128

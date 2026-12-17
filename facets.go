@@ -5,15 +5,15 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/gkoos/confluence2md-indexer/pkg/indexerapi"
+	"github.com/gkoos/eris/pkg/indexerapi"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )
 
-// defaultFacetDimensions is what confluence.facets counts when the caller does not pick.
+// defaultFacetDimensions is what eris.facets counts when the caller does not pick.
 var defaultFacetDimensions = []string{"space", "author", "source"}
 
-// facetsTool registers confluence.facets: the same request surface as a search, but only
+// facetsTool registers eris.facets: the same request surface as a search, but only
 // the shape of the matching set. A client asks "where does this query live" without
 // pulling chunk text into the conversation.
 func facetsTool(s *server.MCPServer, name string) {

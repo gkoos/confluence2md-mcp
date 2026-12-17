@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gkoos/confluence2md-indexer/pkg/indexerapi"
+	"github.com/gkoos/eris/pkg/indexerapi"
 )
 
-// The indexer messages below are quoted verbatim from confluence2md-indexer
+// The indexer messages below are quoted verbatim from eris
 // v0.9.0, so a change in wording surfaces here rather than in a tool result.
 func TestQueryErrorAddsActionableGuidance(t *testing.T) {
 	tests := []struct {
@@ -24,7 +24,7 @@ func TestQueryErrorAddsActionableGuidance(t *testing.T) {
 				`query: embedding mismatch: index vectors are "bow-local:fnv1a@256" but the configured provider is ` +
 					`"bow-local:fnv1a@512"; re-index with --rebuild, select the stored provider, or query with --mode lexical`,
 			),
-			contains: []string{"embedding mismatch", "CONFLUENCE2MD_EMBEDDING_*", "mode=lexical"},
+			contains: []string{"embedding mismatch", "ERIS_EMBEDDING_*", "mode=lexical"},
 		},
 		{
 			name: "index without vectors",
@@ -36,8 +36,8 @@ func TestQueryErrorAddsActionableGuidance(t *testing.T) {
 		},
 		{
 			name:     "file without an index",
-			err:      errors.New(`this file holds no index yet; build one with: confluence2md-indexer index <folder>`),
-			contains: []string{"confluence2md-indexer index <folder>"},
+			err:      errors.New(`this file holds no index yet; build one with: eris index <folder>`),
+			contains: []string{"eris index <folder>"},
 		},
 		{
 			name: "embeddings disabled",
@@ -45,7 +45,7 @@ func TestQueryErrorAddsActionableGuidance(t *testing.T) {
 				`query mode "hybrid" requires embeddings, but they are disabled ` +
 					`(drop --skip-embeddings or select a provider with --embedding)`,
 			),
-			contains: []string{"CONFLUENCE2MD_EMBEDDING_SKIP", "mode=lexical"},
+			contains: []string{"ERIS_EMBEDDING_SKIP", "mode=lexical"},
 		},
 	}
 

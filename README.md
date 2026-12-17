@@ -1,43 +1,45 @@
-# `confluence2md-mcp` - MCP Server for `confluence2md` Indexes
+# `eris-mcp` - MCP Server for Eris Indexes
 
-[![CI](https://github.com/gkoos/confluence2md-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/gkoos/confluence2md-mcp/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/gkoos/confluence2md-mcp)](https://github.com/gkoos/confluence2md-mcp/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/gkoos/confluence2md-mcp/blob/main/LICENSE)
-[![Go Version](https://img.shields.io/github/go-mod/go-version/gkoos/confluence2md-mcp)](https://github.com/gkoos/confluence2md-mcp/blob/main/go.mod)
+> **Formerly known as `confluence2md-mcp`.** The project was renamed to **eris-mcp** in v1.0.0 — the repository is [gkoos/eris-mcp](https://github.com/gkoos/eris-mcp).
 
-MCP server that exposes [confluence2md-indexer](https://github.com/gkoos/confluence2md-indexer) search to any MCP-compatible AI client. Runs as a local stdio server, queries a SQLite index built from [confluence2md](https://github.com/gkoos/confluence2md) exports, and returns ranked results with score metadata.
+[![CI](https://github.com/gkoos/eris-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/gkoos/eris-mcp/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/gkoos/eris-mcp)](https://github.com/gkoos/eris-mcp/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/gkoos/eris-mcp/blob/main/LICENSE)
+[![Go Version](https://img.shields.io/github/go-mod/go-version/gkoos/eris-mcp)](https://github.com/gkoos/eris-mcp/blob/main/go.mod)
 
-## Part of the `confluence2md` Platform
+MCP server that exposes [eris](https://github.com/gkoos/eris) search to any MCP-compatible AI client. Runs as a local stdio server, queries a SQLite index built from [confluence2md](https://github.com/gkoos/confluence2md) exports, folders of Markdown/text files or PDF/Office/RTF documents, and returns ranked results with score metadata.
 
-`confluence2md-mcp` is the third step in a three-tool local Confluence knowledge pipeline. It wraps a SQLite index built by [`confluence2md-indexer`](https://github.com/gkoos/confluence2md-indexer) (which indexes output from [`confluence2md`](https://github.com/gkoos/confluence2md)) and serves it to AI clients via MCP. See [docs/platform.md](docs/platform.md) for the full architecture.
+## Part of the Eris Platform
+
+`eris-mcp` is the serving step of a local-first knowledge pipeline: it wraps a SQLite index built by [`eris`](https://github.com/gkoos/eris) (from [`confluence2md`](https://github.com/gkoos/confluence2md) exports, folders or documents) and serves it to AI clients via MCP. See [docs/platform.md](docs/platform.md) for the full architecture.
 
 ## Requirements
 
-- A SQLite index at schema version 3, written by [confluence2md-indexer](https://github.com/gkoos/confluence2md-indexer) **v1.5.0 or newer**. This server links v1.5.0; an index from an older release is refused with a message naming the rebuild command.
-- Source content must use [`confluence2md`](https://github.com/gkoos/confluence2md) metadata format — other formats are not supported
+- A SQLite index at schema version 3, written by [eris](https://github.com/gkoos/eris) **v1.6.0 or newer**. This server links v1.6.0; an index from an older release is refused with a message naming the rebuild command.
+- Source content can come from [`confluence2md`](https://github.com/gkoos/confluence2md) exports, plain folders of Markdown/text files, or PDF, Word, OpenDocument, PowerPoint, Excel and RTF documents
 
 ## Environment Variables
 
 | Variable | Required | Description |
 |---|---|---|
-| `CONFLUENCE_INDEX_DB` | recommended | Path to the SQLite DB file. Overrides `db.path` of the configuration file; falls back to `confluence2md-index.db` in the current working directory if neither is set. |
-| `CONFLUENCE_INDEX_CONFIG` | optional | Path to an indexer `config.yaml`. `CONFLUENCE2MD_CONFIG`, the variable the indexer CLI reads, works too. See [Configuration File](#configuration-file). |
-| `CONFLUENCE2MD_EMBEDDING_PROVIDER` | optional | `bow-local` (default: local, offline, no API key), `openai`, or `openai-compatible`. |
-| `CONFLUENCE2MD_EMBEDDING_MODEL` | optional | Model id, for example `text-embedding-3-small`. |
-| `CONFLUENCE2MD_EMBEDDING_DIM` | optional | Vector dimension such as `1024`. Part of the embedding identity. |
-| `CONFLUENCE2MD_EMBEDDING_BASE_URL` | optional | Endpoint for an `openai-compatible` provider. |
-| `CONFLUENCE2MD_EMBEDDING_API_KEY_ENV` | optional | Name of the variable that holds the API key (preferred over a literal key). |
-| `CONFLUENCE2MD_EMBEDDING_API_KEY` | optional | Literal API key. |
-| `CONFLUENCE2MD_EMBEDDING_SKIP` | optional | `true` disables the vector channel and leaves lexical search. |
-| `CONFLUENCE2MD_EMBEDDING_CONTEXT` | optional | Document context header the index was built with, for example `title,space`; it must match the index or the query fails with an identity mismatch. |
+| `ERIS_DB` | recommended | Path to the SQLite DB file. Overrides `db.path` of the configuration file; falls back to `eris.db` in the current working directory if neither is set. |
+| `ERIS_CONFIG` | optional | Path to an `eris` `config.yaml` — the same variable the indexer CLI reads, so one exported path serves both tools. See [Configuration File](#configuration-file). |
+| `ERIS_EMBEDDING_PROVIDER` | optional | `bow-local` (default: local, offline, no API key), `openai`, or `openai-compatible`. |
+| `ERIS_EMBEDDING_MODEL` | optional | Model id, for example `text-embedding-3-small`. |
+| `ERIS_EMBEDDING_DIM` | optional | Vector dimension such as `1024`. Part of the embedding identity. |
+| `ERIS_EMBEDDING_BASE_URL` | optional | Endpoint for an `openai-compatible` provider. |
+| `ERIS_EMBEDDING_API_KEY_ENV` | optional | Name of the variable that holds the API key (preferred over a literal key). |
+| `ERIS_EMBEDDING_API_KEY` | optional | Literal API key. |
+| `ERIS_EMBEDDING_SKIP` | optional | `true` disables the vector channel and leaves lexical search. |
+| `ERIS_EMBEDDING_CONTEXT` | optional | Document context header the index was built with, for example `title,space`; it must match the index or the query fails with an identity mismatch. |
 
-The remaining `CONFLUENCE2MD_EMBEDDING_*` variables of the indexer are honoured too — `AUTH_HEADER`, `AUTH_SCHEME`, `HEADERS`, `QUERY_PARAMS`, `DOCUMENT_PREFIX`, `QUERY_PREFIX`, `BATCH_SIZE`, `TIMEOUT`, `MAX_RETRIES` — see the indexer's `docs/embedding-providers.md`.
+The remaining `ERIS_EMBEDDING_*` variables of the indexer are honoured too — `AUTH_HEADER`, `AUTH_SCHEME`, `HEADERS`, `QUERY_PARAMS`, `DOCUMENT_PREFIX`, `QUERY_PREFIX`, `BATCH_SIZE`, `TIMEOUT`, `MAX_RETRIES` — see the indexer's `docs/embedding-providers.md`.
 
 > **The index and the query must agree on the embedding configuration.** An index records the identity of the vectors it holds (`provider:variant@dimension`, for example `bow-local:fnv1a@256`), while a hybrid or vector query resolves its own identity from these variables. When the two differ, the query fails with `embedding mismatch: ...` instead of returning weak results; the tool error names both identities and how to fix it. Use `mode: "lexical"` to search without embeddings at all.
 
 ### Configuration File
 
-Set `CONFLUENCE_INDEX_CONFIG` (or `CONFLUENCE2MD_CONFIG`) to the `config.yaml` the indexer used and the server applies the same settings, so a query is answered the way `confluence2md-indexer query` would answer it. Without either variable no file is read: unlike the indexer CLI, the server never picks up a `config.yaml` from its working directory.
+Set `ERIS_CONFIG` to the `config.yaml` the indexer used and the server applies the same settings, so a query is answered the way `eris query` would answer it. Without the variable no file is read: unlike the indexer CLI, the server never picks up a `config.yaml` from its working directory.
 
 The file supplies:
 
@@ -51,10 +53,10 @@ Configured `priors` and `source_weights` apply to every search and facets call, 
 
 ## Upgrading an Index
 
-This server links `confluence2md-indexer` v1.5.0, which writes schema version 3: it stores each document's full text and its sections, which `get_document` and `get_section` read. **An index written by an earlier release is refused** and has to be rebuilt once, with a message naming the command:
+This server links `eris` v1.6.0, which writes schema version 3: it stores each document's full text and its sections, which `get_document` and `get_section` read. **An index written by an earlier release is refused** and has to be rebuilt once, with a message naming the command:
 
 ```bash
-confluence2md-indexer index ./output --rebuild
+eris index ./output --rebuild
 ```
 
 ## Installation
@@ -68,12 +70,12 @@ Create or edit `.vscode/mcp.json` in your workspace:
 ```json
 {
   "servers": {
-    "confluence2md": {
+    "eris": {
       "type": "stdio",
-      "command": "confluence2md-mcp",
+      "command": "eris-mcp",
       "args": [],
       "env": {
-        "CONFLUENCE_INDEX_DB": "/path/to/confluence2md-index.db"
+        "ERIS_DB": "/path/to/eris.db"
       }
     }
   }
@@ -85,12 +87,12 @@ Create or edit `.vscode/mcp.json` in your workspace:
 ### Claude Code
 
 ```bash
-claude mcp add confluence2md \
-  confluence2md-mcp \
-  -e CONFLUENCE_INDEX_DB=/path/to/confluence2md-index.db
+claude mcp add eris \
+  eris-mcp \
+  -e ERIS_DB=/path/to/eris.db
 ```
 
-**WSL note:** Use the Linux binary, not the Windows `.exe` — the `.exe` does not inherit WSL environment variables. The DB path must be a native Linux path (e.g. `/home/user/confluence2md-index.db`), not `/mnt/c/`, to avoid SQLite locking issues on NTFS mounts.
+**WSL note:** Use the Linux binary, not the Windows `.exe` — the `.exe` does not inherit WSL environment variables. The DB path must be a native Linux path (e.g. `/home/user/eris.db`), not `/mnt/c/`, to avoid SQLite locking issues on NTFS mounts.
 
 ### Codex CLI
 
@@ -99,11 +101,11 @@ Add to `~/.codex/config.json`:
 ```json
 {
   "mcpServers": {
-    "confluence2md": {
-      "command": "confluence2md-mcp",
+    "eris": {
+      "command": "eris-mcp",
       "args": [],
       "env": {
-        "CONFLUENCE_INDEX_DB": "/path/to/confluence2md-index.db"
+        "ERIS_DB": "/path/to/eris.db"
       }
     }
   }
@@ -112,16 +114,16 @@ Add to `~/.codex/config.json`:
 
 ## Tools
 
-Each tool is registered under two names that behave identically: `confluence.search`, `confluence.list_spaces`, `confluence.list_sources`, `confluence.stats`, `confluence.facets`, `confluence.get_document` and `confluence.get_section`, and the bare `search`, `list_spaces`, `list_sources`, `stats`, `facets`, `get_document` and `get_section`. The bare names suit an index that holds sources other than Confluence; the `confluence.*` names stay for existing clients and are not deprecated. The `tool` field of a response echoes the name the client called. The sections below use the `confluence.*` names.
+Each tool is registered under two names that behave identically: the prefixed `eris.search`, `eris.list_spaces`, `eris.list_sources`, `eris.stats`, `eris.facets`, `eris.get_document` and `eris.get_section`, and the bare `search`, `list_spaces`, `list_sources`, `stats`, `facets`, `get_document` and `get_section`. The `tool` field of a response echoes the name the client called. The sections below use the `eris.*` names.
 
-### `confluence.search`
+### `eris.search`
 
-Search indexed Confluence content from a local SQLite DB. Results are excerpts (chunks), not whole pages: an excerpt can lack its surrounding context, the page's decision status, or qualifications stated elsewhere. Read the whole section around one with `confluence.get_section`, or the whole page with `confluence.get_document`.
+Search the indexed content from a local SQLite DB. Results are excerpts (chunks), not whole pages: an excerpt can lack its surrounding context, the page's decision status, or qualifications stated elsewhere. Read the whole section around one with `eris.get_section`, or the whole page with `eris.get_document`.
 
 | Argument | Required | Description |
 |---|---|---|
 | `query` | ✓ | Search query text |
-| `dbPath` | | Override DB path. Falls back to `CONFLUENCE_INDEX_DB`, then to `db.path` of the configuration file, then to `confluence2md-index.db` in the current working directory. |
+| `dbPath` | | Override DB path. Falls back to `ERIS_DB`, then to `db.path` of the configuration file, then to `eris.db` in the current working directory. |
 | `mode` | | `hybrid` (default) \| `lexical` \| `vector` |
 | `fusion` | | `weighted` (default) \| `rrf` |
 | `alpha` | | Weighted fusion alpha `[0..1]`, default `0.70` |
@@ -139,7 +141,7 @@ Search indexed Confluence content from a local SQLite DB. Results are excerpts (
 | `fromDate` | | Lower bound `YYYY-MM-DD` |
 | `toDate` | | Upper bound `YYYY-MM-DD` |
 | `spaces` | | Filter by any of several space keys; wins over `spaceKey` |
-| `sources` | | Filter by any of several source ids; read them with `confluence.list_sources` |
+| `sources` | | Filter by any of several source ids; read them with `eris.list_sources` |
 | `host` | | Filter by crawled site host |
 | `author` | | Creator or last modifier name, case-insensitive |
 | `createdBy` | | Creator name only |
@@ -159,14 +161,14 @@ Search indexed Confluence content from a local SQLite DB. Results are excerpts (
 | `embeddingDocumentPrefix` / `embeddingQueryPrefix` | | Text prefixes for asymmetric models |
 | `embeddingContext` | | Document context header the index was built with: `title`, `space`, `section`. An index built with one only matches when the query names the same selection |
 
-Metadata filters apply to lexical, vector and hybrid retrieval alike. Arguments win over environment variables: the indexer fills only the embedding fields that the arguments leave unset, so `embeddingModel` overrides `CONFLUENCE2MD_EMBEDDING_MODEL` for that call. A literal API key is deliberately **not** an argument — it would travel through the client conversation and the server log — so set `CONFLUENCE2MD_EMBEDDING_API_KEY` or name another variable with `embeddingApiKeyEnv`.
+Metadata filters apply to lexical, vector and hybrid retrieval alike. Arguments win over environment variables: the indexer fills only the embedding fields that the arguments leave unset, so `embeddingModel` overrides `ERIS_EMBEDDING_MODEL` for that call. A literal API key is deliberately **not** an argument — it would travel through the client conversation and the server log — so set `ERIS_EMBEDDING_API_KEY` or name another variable with `embeddingApiKeyEnv`.
 
 Response fields:
 
 | Field | Description |
 |---|---|
 | `schemaVersion` | Schema version string for contract stability |
-| `tool` | Always `"confluence.search"` |
+| `tool` | Always `"eris.search"` |
 | `dbPath` | Resolved DB path used for the query |
 | `request` | Echoed request parameters |
 | `count` | Number of results returned in this response |
@@ -176,35 +178,35 @@ Response fields:
 
 Result objects carry `canonicalUrl` when the crawler recorded one, `chunkCount` in `group: "document"` mode, and a `metadata` object with the document's crawler metadata (dates, version, parent, authors, link and attachment counts).
 
-Failures are returned as tool errors that keep the indexer's message and add the fix when the cause is actionable: an embedding mismatch names both identities, a missing or vector-less index names the rebuild command, and a disabled vector channel points at `CONFLUENCE2MD_EMBEDDING_SKIP`. An index that another process holds locked past the busy timeout — typically an indexing run that is rewriting it — is reported as temporary, with advice to retry; every tool that reads the index does this. `mode: "lexical"` works without any embedding configuration.
+Failures are returned as tool errors that keep the indexer's message and add the fix when the cause is actionable: an embedding mismatch names both identities, a missing or vector-less index names the rebuild command, and a disabled vector channel points at `ERIS_EMBEDDING_SKIP`. An index that another process holds locked past the busy timeout — typically an indexing run that is rewriting it — is reported as temporary, with advice to retry; every tool that reads the index does this. `mode: "lexical"` works without any embedding configuration.
 
-### `confluence.list_spaces`
+### `eris.list_spaces`
 
 List the Confluence space keys the index contains, so a client can scope a search without knowing the keys in advance.
 
 | Argument | Required | Description |
 |---|---|---|
-| `dbPath` | | Override DB path. Falls back to `CONFLUENCE_INDEX_DB`, then to `db.path` of the configuration file, then to `confluence2md-index.db` in the current working directory. |
+| `dbPath` | | Override DB path. Falls back to `ERIS_DB`, then to `db.path` of the configuration file, then to `eris.db` in the current working directory. |
 
 Response fields: `schemaVersion`, `tool`, `dbPath`, `count`, and `spaces` — a sorted array of space key strings, empty when the index holds no spaces.
 
-### `confluence.list_sources`
+### `eris.list_sources`
 
 List the sources the index holds, so a client can scope a search with `sources` without knowing the ids in advance. An index built from a Confluence crawl and a folder of notes has two sources with different types.
 
 | Argument | Required | Description |
 |---|---|---|
-| `dbPath` | | Override DB path. Falls back to `CONFLUENCE_INDEX_DB`, then to `db.path` of the configuration file, then to `confluence2md-index.db` in the current working directory. |
+| `dbPath` | | Override DB path. Falls back to `ERIS_DB`, then to `db.path` of the configuration file, then to `eris.db` in the current working directory. |
 
 Response fields: `schemaVersion`, `tool`, `dbPath`, `count`, and `sources` — an array ordered by id of `{ "id", "type", "documents", "chunks" }`, empty when the index holds no documents. `type` is `confluence` or `files`. A result carries the same `sourceId` and `sourceType`, and its `documentId` is prefixed with the source id.
 
-### `confluence.stats`
+### `eris.stats`
 
 Report what an index holds, the crawl it was built from and the embedding identity behind its vectors. This is the tool that turns a failed or empty search into an answer: the index is empty, it is older than the crawl, or it was built with another provider.
 
 | Argument | Required | Description |
 |---|---|---|
-| `dbPath` | | Override DB path. Falls back to `CONFLUENCE_INDEX_DB`, then to `db.path` of the configuration file, then to `confluence2md-index.db` in the current working directory. |
+| `dbPath` | | Override DB path. Falls back to `ERIS_DB`, then to `db.path` of the configuration file, then to `eris.db` in the current working directory. |
 
 Response fields: `schemaVersion`, `tool`, `dbPath`, and `stats`. The `stats` object is the indexer's `stats --json` object unchanged — only the envelope is this server's (`tool` here, `command` there) — and it carries:
 
@@ -216,34 +218,34 @@ Response fields: `schemaVersion`, `tool`, `dbPath`, and `stats`. The `stats` obj
 
 `stats.corpus` is omitted when the index holds no crawl snapshot, which is what a content folder indexed without a `metadata.json` produces; `stats.metadata` is always present. `crawlStartedAt`, `crawlSucceededAt`, `crawlMode` and `seedCount` stay empty when the corpus only carried a completion timestamp.
 
-### `confluence.facets`
+### `eris.facets`
 
-Count the documents a query matches per space, author and source, without returning them. It takes the same arguments as `confluence.search` and defaults `facets` to `["space", "author", "source"]`.
+Count the documents a query matches per space, author and source, without returning them. It takes the same arguments as `eris.search` and defaults `facets` to `["space", "author", "source"]`.
 
 Response fields: `schemaVersion`, `tool`, `dbPath`, `request`, `total` (matching documents), and `facets`; there are no result rows. The tool groups by page internally, so `total` counts documents even when a page has several matching chunks, and counts describe the ranked candidate set before `topK` — bounded by `candidateK`, not every document in the corpus.
 
-### `confluence.get_document`
+### `eris.get_document`
 
 Read a whole indexed document by the `documentId` of a search result: its full text as it was before chunking, its metadata and the list of its sections. It establishes what a search excerpt leaves out: the surrounding context, the status and date of a decision, and qualifications or amendments elsewhere on the page.
 
 | Argument | Required | Description |
 |---|---|---|
 | `documentId` | ✓ | The `documentId` of a search result |
-| `dbPath` | | Override DB path, resolved as for `confluence.search` |
+| `dbPath` | | Override DB path, resolved as for `eris.search` |
 | `maxChars` | | Most characters of text to return, `0`–`100000`, default `20000`. `0` returns only the metadata and the section list |
 | `offset` | | Character offset to start from, default `0`. Pass the previous call's `nextOffset` to read on |
 
 Response fields: `schemaVersion`, `tool`, `dbPath`, `document` (`documentId`, `pageId`, `title`, `sourceId`, `sourceType`, `spaceKey`, `localPath`, `sourceUrl`, `canonicalUrl`, `metadata`, each optional one omitted when empty), `sections` (`index`, `breadcrumb`, `chars` for every section), `content`, `offset`, `totalChars`, and `nextOffset` only while text remains.
 
-### `confluence.get_section`
+### `eris.get_section`
 
 Read one whole section of a document: the heading a search result's chunk sits under and the text up to the next heading of any level, including the conditions and caveats stated there. Subsections are separate sections.
 
 | Argument | Required | Description |
 |---|---|---|
 | `documentId` | ✓ | The `documentId` of a search result |
-| `sectionIndex` | ✓ | The `sectionIndex` of a search result, or an `index` from `confluence.get_document`'s `sections` |
-| `dbPath`, `maxChars`, `offset` | | As for `confluence.get_document` |
+| `sectionIndex` | ✓ | The `sectionIndex` of a search result, or an `index` from `eris.get_document`'s `sections` |
+| `dbPath`, `maxChars`, `offset` | | As for `eris.get_document` |
 
 Response fields: `schemaVersion`, `tool`, `dbPath`, `document`, `sectionIndex`, `breadcrumb` (omitted for text before the first heading), `content`, `offset`, `totalChars`, and `nextOffset` only while text remains.
 
@@ -290,7 +292,7 @@ Counts are document counts over the ranked candidate set, taken before `topK` bu
 - A page counts once per dimension however many of its chunks matched.
 - `author` counts a page for its creator *and* for its last modifier, so the buckets can sum to more than `total`. That matches the `author` filter, which also matches either name.
 - A page whose metadata has no value for the dimension adds no bucket, so buckets can sum to less than `total`.
-- Only the dimensions asked for are counted; the `confluence.facets` tool defaults to `space`, `author` and `source`.
+- Only the dimensions asked for are counted; the `eris.facets` tool defaults to `space`, `author` and `source`.
 - `topK` does not change the counts — it only changes how many rows come back. `candidateK` is what bounds them.
 
 ## Response reference
@@ -299,7 +301,7 @@ Every tool returns one JSON document as its text content. The envelope below is 
 
 ### Result objects
 
-Each `results[]` entry is the indexer's `Result` object: see [Output Reference → *JSON Output (`query --json`)*](https://github.com/gkoos/confluence2md-indexer/blob/main/docs/output-reference.md#json-output-query---json) for the field list and how the scores are computed. Which fields appear:
+Each `results[]` entry is the indexer's `Result` object: see [Output Reference → *JSON Output (`query --json`)*](https://github.com/gkoos/eris/blob/main/docs/output-reference.md#json-output-query---json) for the field list and how the scores are computed. Which fields appear:
 
 | Field | When |
 |---|---|
@@ -307,7 +309,7 @@ Each `results[]` entry is the indexer's `Result` object: see [Output Reference �
 | `canonicalUrl` | when the crawler recorded one; it is the link to open, never reconstructed from `sourceUrl` |
 | `baseChunkText`, `contextStartIndex`, `contextEndIndex`, `contextChunkCount` | when `expand` widened the result |
 | `chunkCount` | in `group: "document"` mode |
-| `section`, `sectionIndex` | `sectionIndex` always; `section`, the heading breadcrumb, when the chunk sits under a heading. Pass `documentId` and `sectionIndex` to `confluence.get_section` |
+| `section`, `sectionIndex` | `sectionIndex` always; `section`, the heading breadcrumb, when the chunk sits under a heading. Pass `documentId` and `sectionIndex` to `eris.get_section` |
 | `metadata` | when the crawler reported any metadata for the document. Each field (`lastModifiedAt`, `createdAt`, `crawledAt`, `version`, `parentId`, `depth`, `isSeed`, `host`, `createdBy`, `modifiedBy`, `linksIn`, `linksOut`, `attachments`, `comments`) is omitted at its zero value, so an absent field means "none, or not reported" |
 | `metadataBoost`, `metadataFactors`, `sourceWeight` | when the configuration file enables `priors` or `source_weights` |
 
@@ -330,8 +332,8 @@ A chunk-level search with default arguments against a three-page fixture index:
 ```json
 {
   "schemaVersion": "1",
-  "tool": "confluence.search",
-  "dbPath": "/path/to/confluence2md-index.db",
+  "tool": "eris.search",
+  "dbPath": "/path/to/eris.db",
   "count": 2,
   "total": 2,
   "request": {
@@ -440,13 +442,13 @@ With `expand: 2`, the matched chunk arrives inside its window — `chunkText` is
 }
 ```
 
-`confluence.facets` for the same query, defaulting to all three dimensions. `total` counts documents and each bucket is a document count:
+`eris.facets` for the same query, defaulting to all three dimensions. `total` counts documents and each bucket is a document count:
 
 ```json
 {
   "schemaVersion": "1",
-  "tool": "confluence.facets",
-  "dbPath": "/path/to/confluence2md-index.db",
+  "tool": "eris.facets",
+  "dbPath": "/path/to/eris.db",
   "total": 2,
   "facets": {
     "space": { "ENG": 1, "OPS": 1 },
@@ -464,13 +466,13 @@ With `expand: 2`, the matched chunk arrives inside its window — `chunkText` is
 
 (Abridged: `request` shows only the fields that matter for this call — the rest match the first sample.)
 
-`confluence.stats` on the same index. The `stats` object is the indexer's, complete:
+`eris.stats` on the same index. The `stats` object is the indexer's, complete:
 
 ```json
 {
   "schemaVersion": "1",
-  "tool": "confluence.stats",
-  "dbPath": "/path/to/confluence2md-index.db",
+  "tool": "eris.stats",
+  "dbPath": "/path/to/eris.db",
   "stats": {
     "runs": 1,
     "documents": 3,
@@ -509,25 +511,25 @@ With `expand: 2`, the matched chunk arrives inside its window — `chunkText` is
 }
 ```
 
-`confluence.list_spaces`:
+`eris.list_spaces`:
 
 ```json
 {
   "schemaVersion": "1",
-  "tool": "confluence.list_spaces",
-  "dbPath": "/path/to/confluence2md-index.db",
+  "tool": "eris.list_spaces",
+  "dbPath": "/path/to/eris.db",
   "count": 2,
   "spaces": ["ENG", "OPS"]
 }
 ```
 
-`confluence.list_sources` on an index built from a Confluence crawl (`wiki`) and a folder of notes (`notes`):
+`eris.list_sources` on an index built from a Confluence crawl (`wiki`) and a folder of notes (`notes`):
 
 ```json
 {
   "schemaVersion": "1",
-  "tool": "confluence.list_sources",
-  "dbPath": "/path/to/confluence2md-index.db",
+  "tool": "eris.list_sources",
+  "dbPath": "/path/to/eris.db",
   "count": 2,
   "sources": [
     { "id": "notes", "type": "files", "documents": 1, "chunks": 1 },
@@ -540,10 +542,10 @@ With `expand: 2`, the matched chunk arrives inside its window — `chunkText` is
 
 - **Chunk-level text.** A result carries a chunk, or a window of chunks with `expand`; no tool returns a whole page. `group: "document"` plus `expand` is the closest equivalent.
 - **Attachments and comments are metadata only.** The index stores their counts, so a search can filter on them but not read them.
-- **Ranking priors come from the configuration file only.** Recency, authority, seed, depth and richness weighting, and per-source weights, are set in `config.yaml` and are not tool arguments; see gkoos/confluence2md-indexer#59.
-- **No index build or refresh.** The server only reads. Building is `confluence2md-indexer index <folder>`, and `stats.corpus.crawlCompletedAt` is the crawl timestamp *stored at index time* — it cannot see a later crawl. To tell whether the index is behind, compare it with the crawler's current `metadata.json` (`last_completed_crawl_completed_at`).
+- **Ranking priors come from the configuration file only.** Recency, authority, seed, depth and richness weighting, and per-source weights, are set in `config.yaml` and are not tool arguments; see gkoos/eris#59.
+- **No index build or refresh.** The server only reads. Building is `eris index <folder>`, and `stats.corpus.crawlCompletedAt` is the crawl timestamp *stored at index time* — it cannot see a later crawl. To tell whether the index is behind, compare it with the crawler's current `metadata.json` (`last_completed_crawl_completed_at`).
 - **stdio only.** There is no HTTP or SSE transport.
-- **`confluence.list_spaces` returns keys only** — no titles, counts or hierarchy. Sources without spaces, such as a folder of plain files, contribute no keys.
+- **`eris.list_spaces` returns keys only** — no titles, counts or hierarchy. Sources without spaces, such as a folder of plain files, contribute no keys.
 - **The caller owns the trust boundary.** `dbPath` opens any SQLite file the process can read, and `embeddingBaseURL` with `embeddingApiKeyEnv` can send a named environment variable's value to any host. Where the indexed content is untrusted, treat those two as privileged.
 
 ## Development
@@ -552,17 +554,17 @@ With `expand: 2`, the matched chunk arrives inside its window — `chunkText` is
 
 ```bash
 # Linux / macOS / WSL
-go build -o bin/confluence2md-mcp .
+go build -o bin/eris-mcp .
 
 # Windows
-go build -o bin/confluence2md-mcp.exe .
+go build -o bin/eris-mcp.exe .
 
 # Cross-compile a Linux binary (PowerShell)
 $env:GOOS = "linux"; $env:GOARCH = "amd64"
-go build -o bin/confluence2md-mcp-linux-amd64 .
+go build -o bin/eris-mcp-linux-amd64 .
 
 # The same in bash, WSL or macOS
-GOOS=linux GOARCH=amd64 go build -o bin/confluence2md-mcp-linux-amd64 .
+GOOS=linux GOARCH=amd64 go build -o bin/eris-mcp-linux-amd64 .
 ```
 
 > If module downloads fail with `403`, set `GOPROXY=direct`.
@@ -573,17 +575,17 @@ GOOS=linux GOARCH=amd64 go build -o bin/confluence2md-mcp-linux-amd64 .
 go test ./... -v
 ```
 
-The suite builds the server and drives it over stdio. Offline end-to-end tests install the pinned indexer (`go install ...@v1.5.0`), build an index from a temporary corpus with the default `bow-local` provider, and check:
+The suite builds the server and drives it over stdio. Offline end-to-end tests install the pinned indexer (`go install ...@v1.6.0`), build an index from a temporary corpus with the default `bow-local` provider, and check:
 
-- the tool list, `confluence.list_spaces`, and a search narrowed by space;
+- the tool list, `eris.list_spaces`, and a search narrowed by space;
 - an index of plain files only: `list_spaces` returns an empty array and results carry an empty `spaceKey`;
 - result shaping: `group: "document"` with `chunkCount`, `maxPerPage`, and `canonicalUrl`;
 - facet counts attached to a search payload;
-- `confluence.stats`: size, stored embedding identity, metadata coverage and the crawl timestamp; then `confluence.facets`, including the document total for a page with several matching chunks;
-- a multi-source index (a Confluence corpus plus a folder of files): `confluence.list_sources`, the `sources` filter and the `source` facet;
+- `eris.stats`: size, stored embedding identity, metadata coverage and the crawl timestamp; then `eris.facets`, including the document total for a page with several matching chunks;
+- a multi-source index (a Confluence corpus plus a folder of files): `eris.list_sources`, the `sources` filter and the `source` facet;
 - `get_document` and `get_section`: whole sections from a search hit, code-point paging, the `parentId` filter, and the errors for unknown ids and bad paging arguments.
 
-Set `CONFLUENCE2MD_INDEXER_BIN` to a prebuilt indexer CLI to build the fixture indexes with it instead of the pinned release, for example to test against an unreleased indexer.
+Set `ERIS_BIN` to a prebuilt indexer CLI to build the fixture indexes with it instead of the pinned release, for example to test against an unreleased indexer.
 
 One of them covers the actionable failure — an index built with a different embedding identity — and a separate smoke test starts the server with no index at all to check the tool list and the missing-database error. Nothing needs an API key or a running service, and the offline tests skip only when the indexer CLI cannot be installed.
 
@@ -593,9 +595,9 @@ Release builds stamp the binary through `ldflags`; the version is reported in th
 
 ## Troubleshooting
 
-- **No results:** verify `CONFLUENCE_INDEX_DB` points to a built index containing the `chunks_fts` and `embeddings` tables.
-- **No results although `stats` counts documents:** a filter is excluding everything — `spaceKey` is an exact match (read the keys with `confluence.list_spaces`), `updatedSince` is relative to now, and `depthMin: 1` drops seed pages. Also compare `stats.corpus.crawlCompletedAt` with `stats.corpus.indexedAt`: a later completion means the indexing run read a moving corpus. Neither timestamp can see a crawl that happened *after* indexing, so compare them with the crawler's current `metadata.json` to judge staleness.
-- **`facets` missing from a search payload:** only `confluence.facets` always returns the block. A search omits it unless the call passes `facets`.
+- **No results:** verify `ERIS_DB` points to a built index containing the `chunks_fts` and `embeddings` tables.
+- **No results although `stats` counts documents:** a filter is excluding everything — `spaceKey` is an exact match (read the keys with `eris.list_spaces`), `updatedSince` is relative to now, and `depthMin: 1` drops seed pages. Also compare `stats.corpus.crawlCompletedAt` with `stats.corpus.indexedAt`: a later completion means the indexing run read a moving corpus. Neither timestamp can see a crawl that happened *after* indexing, so compare them with the crawler's current `metadata.json` to judge staleness.
+- **`facets` missing from a search payload:** only `eris.facets` always returns the block. A search omits it unless the call passes `facets`.
 - **A facet bucket sum that disagrees with `total`:** both numbers can be right. Author buckets count a page once per writer — creator and last modifier — so they sum above `total`; and the counts come from at most `candidateK` hits per channel, so they can fall short of the real match count. Raise `candidateK` to widen the counts; `topK` only changes how many rows are returned.
 - **A filter or limit had no effect:** a value that cannot be parsed falls back to its default, and `depthMin`/`depthMax` turn an unparseable one into an explicit `0` — see [Query semantics](#what-is-rejected-and-what-is-silently-defaulted).
 - **WSL + Windows binary:** use the Linux binary with a native Linux DB path — see the WSL note above.
