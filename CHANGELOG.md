@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/gkoos/confluence2md-mcp/compare/v0.6.0...v0.7.0) (2026-12-17)
+
+
+### Features
+
+* add get_document and get_section tools and parentId search filter ([#41](https://github.com/gkoos/confluence2md-mcp/issues/41)) ([0d58c55](https://github.com/gkoos/confluence2md-mcp/commit/0d58c55d4c791fb98aa951bb336b85561a6a4911))
+
 ## [0.6.0](https://github.com/gkoos/confluence2md-mcp/compare/v0.5.0...v0.6.0) (2026-11-27)
 
 
