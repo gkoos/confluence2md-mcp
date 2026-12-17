@@ -40,6 +40,8 @@ var tools = []struct {
 	{"list_sources", listSourcesTool},
 	{"stats", statsTool},
 	{"facets", facetsTool},
+	{"get_document", getDocumentTool},
+	{"get_section", getSectionTool},
 }
 
 // toolNames returns the names one tool answers to; the payload's tool field echoes the
@@ -79,7 +81,10 @@ func main() {
 func searchTool(s *server.MCPServer, name string) {
 	tool := mcp.NewTool(name,
 		append([]mcp.ToolOption{
-			mcp.WithDescription("Search indexed Confluence content from a local SQLite DB"),
+			mcp.WithDescription("Search indexed Confluence content from a local SQLite DB. Results are excerpts (chunks), " +
+				"not whole pages: an excerpt can lack its surrounding context, the page's decision status, " +
+				"or qualifications stated elsewhere. Before relying on one, read its whole section with get_section " +
+				"(documentId, sectionIndex) or the whole page with get_document. Each result's metadata carries the page's dates and version"),
 		}, searchArgumentOptions()...)...)
 
 	s.AddTool(tool, func(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -250,6 +255,7 @@ func queryRequestFromArgs(text string, args map[string]any, now time.Time, defau
 	req.Filters.Spaces = getStrings(args, "spaces")
 	req.Filters.Sources = getStrings(args, "sources")
 	req.Filters.PageID = getString(args, "pageId", "")
+	req.Filters.ParentID = getString(args, "parentId", "")
 	req.Filters.FromDate = getString(args, "fromDate", "")
 	req.Filters.ToDate = getString(args, "toDate", "")
 	req.Filters.Host = getString(args, "host", "")

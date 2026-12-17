@@ -31,9 +31,14 @@ var (
 
 // indexerBinary installs the indexer CLI once per test run. The CLI builds the
 // index in its own module context, and the fixture uses the default offline
-// provider, so no API key or network service is involved.
+// provider, so no API key or network service is involved. CONFLUENCE2MD_INDEXER_BIN
+// names a prebuilt CLI instead, for testing against an unreleased indexer.
 func indexerBinary(t *testing.T) string {
 	t.Helper()
+
+	if bin := os.Getenv("CONFLUENCE2MD_INDEXER_BIN"); bin != "" {
+		return bin
+	}
 
 	installIndexerOnce.Do(func() {
 		binDir, err := os.MkdirTemp("", "confluence2md-indexer-bin")

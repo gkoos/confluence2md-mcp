@@ -181,6 +181,7 @@ func TestQueryRequestFromArgsMapsMetadataFilters(t *testing.T) {
 		"spaceKey":       "ENG",
 		"spaces":         []any{"ENG", "OPS"},
 		"pageId":         "1001",
+		"parentId":       "1000",
 		"fromDate":       "2026-01-01",
 		"toDate":         "2026-02-01",
 		"host":           "wiki.example.com",
@@ -199,7 +200,7 @@ func TestQueryRequestFromArgsMapsMetadataFilters(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	if req.Filters.SpaceKey != "ENG" || req.Filters.PageID != "1001" || req.Filters.Host != "wiki.example.com" {
+	if req.Filters.SpaceKey != "ENG" || req.Filters.PageID != "1001" || req.Filters.ParentID != "1000" || req.Filters.Host != "wiki.example.com" {
 		t.Fatalf("unexpected identity filters: %+v", req.Filters)
 	}
 	if len(req.Filters.Spaces) != 2 || req.Filters.Spaces[0] != "ENG" || req.Filters.Spaces[1] != "OPS" {
