@@ -4,7 +4,7 @@ go 1.26.12
 
 require (
 	github.com/gkoos/eris v1.6.0
-	github.com/mark3labs/mcp-go v1.3.0
+	github.com/mark3labs/mcp-go v1.8.0
 )
 
 require (
