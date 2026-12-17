@@ -36,6 +36,7 @@ func searchArgumentOptions() []mcp.ToolOption {
 		mcp.WithNumber("maxPerPage", mcp.Description("Cap chunks per document in the results; 0 means unlimited")),
 		mcp.WithString("spaceKey", mcp.Description("Optional filter by space key")),
 		mcp.WithString("pageId", mcp.Description("Optional filter by page ID")),
+		mcp.WithString("parentId", mcp.Description("Keep only the direct children of this page ID")),
 		mcp.WithString("fromDate", mcp.Description("Optional lower bound YYYY-MM-DD")),
 		mcp.WithString("toDate", mcp.Description("Optional upper bound YYYY-MM-DD")),
 		mcp.WithArray("spaces", mcp.Description("Filter by any of these space keys; wins over spaceKey"), mcp.WithStringItems()),

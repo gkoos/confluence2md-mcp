@@ -13,7 +13,7 @@ MCP server that exposes [confluence2md-indexer](https://github.com/gkoos/conflue
 
 ## Requirements
 
-- A SQLite index at schema version 2, written by [confluence2md-indexer](https://github.com/gkoos/confluence2md-indexer) **v1.0.0 or newer**. This server links v1.3.0; an index from an older release is refused with a message naming the rebuild command.
+- A SQLite index at schema version 3, written by [confluence2md-indexer](https://github.com/gkoos/confluence2md-indexer) **v1.5.0 or newer**. This server links v1.5.0; an index from an older release is refused with a message naming the rebuild command.
 - Source content must use [`confluence2md`](https://github.com/gkoos/confluence2md) metadata format — other formats are not supported
 
 ## Environment Variables
@@ -51,7 +51,7 @@ Configured `priors` and `source_weights` apply to every search and facets call, 
 
 ## Upgrading an Index
 
-This server links `confluence2md-indexer` v1.0.0, which writes schema version 2: it added the source columns that let one index hold several sources, and it prefixes every document and chunk id with its source id. An index built by v1.0.0 or later keeps working without a rebuild, but **an index written by an earlier release (v0.x) is refused** and has to be rebuilt once, with a message naming the command:
+This server links `confluence2md-indexer` v1.5.0, which writes schema version 3: it stores each document's full text and its sections, which `get_document` and `get_section` read. **An index written by an earlier release is refused** and has to be rebuilt once, with a message naming the command:
 
 ```bash
 confluence2md-indexer index ./output --rebuild
@@ -112,11 +112,11 @@ Add to `~/.codex/config.json`:
 
 ## Tools
 
-Each tool is registered under two names that behave identically: `confluence.search`, `confluence.list_spaces`, `confluence.list_sources`, `confluence.stats` and `confluence.facets`, and the bare `search`, `list_spaces`, `list_sources`, `stats` and `facets`. The bare names suit an index that holds sources other than Confluence; the `confluence.*` names stay for existing clients and are not deprecated. The `tool` field of a response echoes the name the client called. The sections below use the `confluence.*` names.
+Each tool is registered under two names that behave identically: `confluence.search`, `confluence.list_spaces`, `confluence.list_sources`, `confluence.stats`, `confluence.facets`, `confluence.get_document` and `confluence.get_section`, and the bare `search`, `list_spaces`, `list_sources`, `stats`, `facets`, `get_document` and `get_section`. The bare names suit an index that holds sources other than Confluence; the `confluence.*` names stay for existing clients and are not deprecated. The `tool` field of a response echoes the name the client called. The sections below use the `confluence.*` names.
 
 ### `confluence.search`
 
-Search indexed Confluence content from a local SQLite DB.
+Search indexed Confluence content from a local SQLite DB. Results are excerpts (chunks), not whole pages: an excerpt can lack its surrounding context, the page's decision status, or qualifications stated elsewhere. Read the whole section around one with `confluence.get_section`, or the whole page with `confluence.get_document`.
 
 | Argument | Required | Description |
 |---|---|---|
@@ -135,6 +135,7 @@ Search indexed Confluence content from a local SQLite DB.
 | `maxPerPage` | | Cap chunks per document in the results; `0` (default) means unlimited |
 | `spaceKey` | | Filter by space key |
 | `pageId` | | Filter by page ID |
+| `parentId` | | Keep only the direct children of this page ID |
 | `fromDate` | | Lower bound `YYYY-MM-DD` |
 | `toDate` | | Upper bound `YYYY-MM-DD` |
 | `spaces` | | Filter by any of several space keys; wins over `spaceKey` |
@@ -173,7 +174,7 @@ Response fields:
 | `results` | Array of result objects with chunk text and score breakdown |
 | `facets` | Present only when `facets` was requested: `{ "space": {...}, "author": {...}, "source": {...} }` with document counts |
 
-Result objects carry `canonicalUrl` when the crawler recorded one, and `chunkCount` in `group: "document"` mode.
+Result objects carry `canonicalUrl` when the crawler recorded one, `chunkCount` in `group: "document"` mode, and a `metadata` object with the document's crawler metadata (dates, version, parent, authors, link and attachment counts).
 
 Failures are returned as tool errors that keep the indexer's message and add the fix when the cause is actionable: an embedding mismatch names both identities, a missing or vector-less index names the rebuild command, and a disabled vector channel points at `CONFLUENCE2MD_EMBEDDING_SKIP`. An index that another process holds locked past the busy timeout — typically an indexing run that is rewriting it — is reported as temporary, with advice to retry; every tool that reads the index does this. `mode: "lexical"` works without any embedding configuration.
 
@@ -220,6 +221,33 @@ Response fields: `schemaVersion`, `tool`, `dbPath`, and `stats`. The `stats` obj
 Count the documents a query matches per space, author and source, without returning them. It takes the same arguments as `confluence.search` and defaults `facets` to `["space", "author", "source"]`.
 
 Response fields: `schemaVersion`, `tool`, `dbPath`, `request`, `total` (matching documents), and `facets`; there are no result rows. The tool groups by page internally, so `total` counts documents even when a page has several matching chunks, and counts describe the ranked candidate set before `topK` — bounded by `candidateK`, not every document in the corpus.
+
+### `confluence.get_document`
+
+Read a whole indexed document by the `documentId` of a search result: its full text as it was before chunking, its metadata and the list of its sections. It establishes what a search excerpt leaves out: the surrounding context, the status and date of a decision, and qualifications or amendments elsewhere on the page.
+
+| Argument | Required | Description |
+|---|---|---|
+| `documentId` | ✓ | The `documentId` of a search result |
+| `dbPath` | | Override DB path, resolved as for `confluence.search` |
+| `maxChars` | | Most characters of text to return, `0`–`100000`, default `20000`. `0` returns only the metadata and the section list |
+| `offset` | | Character offset to start from, default `0`. Pass the previous call's `nextOffset` to read on |
+
+Response fields: `schemaVersion`, `tool`, `dbPath`, `document` (`documentId`, `pageId`, `title`, `sourceId`, `sourceType`, `spaceKey`, `localPath`, `sourceUrl`, `canonicalUrl`, `metadata`, each optional one omitted when empty), `sections` (`index`, `breadcrumb`, `chars` for every section), `content`, `offset`, `totalChars`, and `nextOffset` only while text remains.
+
+### `confluence.get_section`
+
+Read one whole section of a document: the heading a search result's chunk sits under and the text up to the next heading of any level, including the conditions and caveats stated there. Subsections are separate sections.
+
+| Argument | Required | Description |
+|---|---|---|
+| `documentId` | ✓ | The `documentId` of a search result |
+| `sectionIndex` | ✓ | The `sectionIndex` of a search result, or an `index` from `confluence.get_document`'s `sections` |
+| `dbPath`, `maxChars`, `offset` | | As for `confluence.get_document` |
+
+Response fields: `schemaVersion`, `tool`, `dbPath`, `document`, `sectionIndex`, `breadcrumb` (omitted for text before the first heading), `content`, `offset`, `totalChars`, and `nextOffset` only while text remains.
+
+Character counts and offsets are Unicode code points, so a page never splits a character. An offset equal to `totalChars` returns empty `content`; a larger one, a negative value, a fractional number or a `maxChars` outside its range is an error. With `maxChars: 0` the response carries no text, and `nextOffset` is `0` when the document or section has any. An unknown `documentId` or `sectionIndex` is an error that says which to look up. Section indexes are only valid for the revision of the document that was indexed.
 
 ## Query semantics
 
@@ -279,6 +307,8 @@ Each `results[]` entry is the indexer's `Result` object: see [Output Reference �
 | `canonicalUrl` | when the crawler recorded one; it is the link to open, never reconstructed from `sourceUrl` |
 | `baseChunkText`, `contextStartIndex`, `contextEndIndex`, `contextChunkCount` | when `expand` widened the result |
 | `chunkCount` | in `group: "document"` mode |
+| `section`, `sectionIndex` | `sectionIndex` always; `section`, the heading breadcrumb, when the chunk sits under a heading. Pass `documentId` and `sectionIndex` to `confluence.get_section` |
+| `metadata` | when the crawler reported any metadata for the document. Each field (`lastModifiedAt`, `createdAt`, `crawledAt`, `version`, `parentId`, `depth`, `isSeed`, `host`, `createdBy`, `modifiedBy`, `linksIn`, `linksOut`, `attachments`, `comments`) is omitted at its zero value, so an absent field means "none, or not reported" |
 | `metadataBoost`, `metadataFactors`, `sourceWeight` | when the configuration file enables `priors` or `source_weights` |
 
 An empty result set is `[]`, never `null`, so a client can iterate it without a nil check. The `facets` block appears in a search payload only when the call asked for facets.
@@ -289,7 +319,7 @@ An empty result set is `[]`, never `null`, so a client can iterate it without a 
 
 - Keys are the indexer's Go field names — `Text`, `Mode`, `RRFK`, `TopK`, `Limit`, `Filters.SpaceKey` — not the MCP argument names.
 - Embedding overrides are never echoed; the indexer tags them out of its request contract. Priors are excluded the same way, so configured priors do not appear in it.
-- `Filters` always carries `SpaceKey`, `PageID`, `FromDate`, `ToDate` and the internal `Candidate` limit. The metadata filters (`Spaces`, `Host`, `Author`, `CreatedBy`, `ModifiedBy`, `DepthMin`, `DepthMax`, `SeedOnly`, `HasAttachments`, `UpdatedSince`) use `omitempty`, so an unused one is absent rather than empty.
+- `Filters` always carries `SpaceKey`, `PageID`, `FromDate`, `ToDate` and the internal `Candidate` limit. The metadata filters (`Spaces`, `ParentID`, `Host`, `Author`, `CreatedBy`, `ModifiedBy`, `DepthMin`, `DepthMax`, `SeedOnly`, `HasAttachments`, `UpdatedSince`) use `omitempty`, so an unused one is absent rather than empty.
 - Values are as sent: `Limit` reads `0` even though the effective page size is `topK`.
 - `Group`, `MaxPerPage` and `Facets` are omitted when unset, so a default call's echo has no trace of them.
 
@@ -543,14 +573,17 @@ GOOS=linux GOARCH=amd64 go build -o bin/confluence2md-mcp-linux-amd64 .
 go test ./... -v
 ```
 
-The suite builds the server and drives it over stdio. Offline end-to-end tests install the pinned indexer (`go install ...@v1.3.0`), build an index from a temporary corpus with the default `bow-local` provider, and check:
+The suite builds the server and drives it over stdio. Offline end-to-end tests install the pinned indexer (`go install ...@v1.5.0`), build an index from a temporary corpus with the default `bow-local` provider, and check:
 
 - the tool list, `confluence.list_spaces`, and a search narrowed by space;
 - an index of plain files only: `list_spaces` returns an empty array and results carry an empty `spaceKey`;
 - result shaping: `group: "document"` with `chunkCount`, `maxPerPage`, and `canonicalUrl`;
 - facet counts attached to a search payload;
 - `confluence.stats`: size, stored embedding identity, metadata coverage and the crawl timestamp; then `confluence.facets`, including the document total for a page with several matching chunks;
-- a multi-source index (a Confluence corpus plus a folder of files): `confluence.list_sources`, the `sources` filter and the `source` facet.
+- a multi-source index (a Confluence corpus plus a folder of files): `confluence.list_sources`, the `sources` filter and the `source` facet;
+- `get_document` and `get_section`: whole sections from a search hit, code-point paging, the `parentId` filter, and the errors for unknown ids and bad paging arguments.
+
+Set `CONFLUENCE2MD_INDEXER_BIN` to a prebuilt indexer CLI to build the fixture indexes with it instead of the pinned release, for example to test against an unreleased indexer.
 
 One of them covers the actionable failure — an index built with a different embedding identity — and a separate smoke test starts the server with no index at all to check the tool list and the missing-database error. Nothing needs an API key or a running service, and the offline tests skip only when the indexer CLI cannot be installed.
 
