@@ -125,6 +125,7 @@ func TestOfflineDocumentToolsReadWholeDocumentsAndSections(t *testing.T) {
 		{"get_section", map[string]any{"documentId": hit["documentId"], "sectionIndex": 99}, "Call get_document"},
 		{"get_section", map[string]any{"documentId": hit["documentId"], "sectionIndex": -1}, ">= 0"},
 		{"get_section", map[string]any{"documentId": hit["documentId"]}, "sectionIndex"},
+		{"get_section", map[string]any{"documentId": hit["documentId"], "sectionIndex": nil}, "sectionIndex"},
 		{"get_document", map[string]any{"documentId": hit["documentId"], "maxChars": -1}, "maxChars"},
 	} {
 		text, isError := toolResult(t, session.call(200+i, tc.tool, tc.args))

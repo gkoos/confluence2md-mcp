@@ -13,7 +13,7 @@ MCP server that exposes [confluence2md-indexer](https://github.com/gkoos/conflue
 
 ## Requirements
 
-- A SQLite index at schema version 2, written by [confluence2md-indexer](https://github.com/gkoos/confluence2md-indexer) **v1.0.0 or newer**. This server links v1.3.0; an index from an older release is refused with a message naming the rebuild command.
+- A SQLite index at schema version 3, written by [confluence2md-indexer](https://github.com/gkoos/confluence2md-indexer) **v1.5.0 or newer**. This server links v1.5.0; an index from an older release is refused with a message naming the rebuild command.
 - Source content must use [`confluence2md`](https://github.com/gkoos/confluence2md) metadata format — other formats are not supported
 
 ## Environment Variables
@@ -51,7 +51,7 @@ Configured `priors` and `source_weights` apply to every search and facets call, 
 
 ## Upgrading an Index
 
-This server links `confluence2md-indexer` v1.0.0, which writes schema version 2: it added the source columns that let one index hold several sources, and it prefixes every document and chunk id with its source id. An index built by v1.0.0 or later keeps working without a rebuild, but **an index written by an earlier release (v0.x) is refused** and has to be rebuilt once, with a message naming the command:
+This server links `confluence2md-indexer` v1.5.0, which writes schema version 3: it stores each document's full text and its sections, which `get_document` and `get_section` read. **An index written by an earlier release is refused** and has to be rebuilt once, with a message naming the command:
 
 ```bash
 confluence2md-indexer index ./output --rebuild
@@ -573,7 +573,7 @@ GOOS=linux GOARCH=amd64 go build -o bin/confluence2md-mcp-linux-amd64 .
 go test ./... -v
 ```
 
-The suite builds the server and drives it over stdio. Offline end-to-end tests install the pinned indexer (`go install ...@v1.3.0`), build an index from a temporary corpus with the default `bow-local` provider, and check:
+The suite builds the server and drives it over stdio. Offline end-to-end tests install the pinned indexer (`go install ...@v1.5.0`), build an index from a temporary corpus with the default `bow-local` provider, and check:
 
 - the tool list, `confluence.list_spaces`, and a search narrowed by space;
 - an index of plain files only: `list_spaces` returns an empty array and results carry an empty `spaceKey`;

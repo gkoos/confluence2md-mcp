@@ -101,7 +101,7 @@ func getSectionTool(s *server.MCPServer, name string) {
 		if err != nil {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
-		if _, ok := args["sectionIndex"]; !ok {
+		if v, ok := args["sectionIndex"]; !ok || v == nil {
 			return mcp.NewToolResultError(`required argument "sectionIndex" not found`), nil
 		}
 		sectionIndex, err := intArgument(args, "sectionIndex", 0, 0, math.MaxInt)
