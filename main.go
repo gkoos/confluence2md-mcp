@@ -11,13 +11,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gkoos/confluence2md-indexer/pkg/indexerapi"
+	"github.com/gkoos/eris/pkg/indexerapi"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )
 
 // serverName is the display name an MCP client shows for this server.
-const serverName = "Confluence MCP"
+const serverName = "Eris MCP"
 
 // version is the build identity reported to MCP clients and written to the
 // startup log. Release builds stamp it through ldflags; an unstamped build
@@ -29,8 +29,9 @@ var version = "dev"
 const schemaVersion = indexerapi.OutputSchemaVersion
 
 // tools lists every tool by its generic name. Each is registered twice: as
-// confluence.<suffix>, which existing clients use, and as the bare <suffix>, which
-// reads naturally once an index holds sources other than Confluence.
+// eris.<suffix>, the prefixed form, and as the bare <suffix>, which reads
+// naturally in a client's tool list. The tool field of a response echoes the
+// name the client called.
 var tools = []struct {
 	suffix   string
 	register func(*server.MCPServer, string)
@@ -47,7 +48,7 @@ var tools = []struct {
 // toolNames returns the names one tool answers to; the payload's tool field echoes the
 // name the client called.
 func toolNames(suffix string) []string {
-	return []string{"confluence." + suffix, suffix}
+	return []string{"eris." + suffix, suffix}
 }
 
 func main() {
@@ -81,7 +82,7 @@ func main() {
 func searchTool(s *server.MCPServer, name string) {
 	tool := mcp.NewTool(name,
 		append([]mcp.ToolOption{
-			mcp.WithDescription("Search indexed Confluence content from a local SQLite DB. Results are excerpts (chunks), " +
+			mcp.WithDescription("Search the indexed content from a local SQLite DB. Results are excerpts (chunks), " +
 				"not whole pages: an excerpt can lack its surrounding context, the page's decision status, " +
 				"or qualifications stated elsewhere. Before relying on one, read its whole section with get_section " +
 				"(documentId, sectionIndex) or the whole page with get_document. Each result's metadata carries the page's dates and version"),
@@ -154,14 +155,14 @@ func queryError(dbPath string, err error) string {
 	switch {
 	case strings.Contains(message, "embedding mismatch:"):
 		return message + "\n\nThis index was built with a different embedding configuration than the query " +
-			"resolved. Set the CONFLUENCE2MD_EMBEDDING_* variables to match the provider used at index time, " +
+			"resolved. Set the ERIS_EMBEDDING_* variables to match the provider used at index time, " +
 			"or retry with mode=lexical, which needs no embeddings."
 	case strings.Contains(message, "holds no embeddings"):
 		return message + "\n\nThis index carries no vectors. Rebuild it with an embedding provider, or use mode=lexical."
 	case strings.Contains(message, "holds no index yet"):
-		return message + "\n\nBuild the index first: confluence2md-indexer index <folder>."
+		return message + "\n\nBuild the index first: eris index <folder>."
 	case strings.Contains(message, "requires embeddings, but they are disabled"):
-		return message + "\n\nEmbeddings are switched off for this server. Unset CONFLUENCE2MD_EMBEDDING_SKIP " +
+		return message + "\n\nEmbeddings are switched off for this server. Unset ERIS_EMBEDDING_SKIP " +
 			"(or select a provider) and retry, or use mode=lexical."
 	}
 
@@ -222,7 +223,7 @@ func getInt(args map[string]any, key string, fallback int) int {
 //
 // Arguments win over the environment: the indexer fills only the embedding
 // fields this function leaves empty, so an override here cannot be undone by a
-// CONFLUENCE2MD_EMBEDDING_* variable.
+// ERIS_EMBEDDING_* variable.
 func queryRequestFromArgs(text string, args map[string]any, now time.Time, defaults indexerapi.QueryRequest) (indexerapi.QueryRequest, error) {
 	req := indexerapi.QueryRequest{
 		Text:       text,

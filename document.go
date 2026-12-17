@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gkoos/confluence2md-indexer/pkg/indexerapi"
+	"github.com/gkoos/eris/pkg/indexerapi"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )
@@ -22,7 +22,7 @@ const (
 func pagingOptions() []mcp.ToolOption {
 	return []mcp.ToolOption{
 		mcp.WithString("dbPath",
-			mcp.Description("Optional path to SQLite DB. Defaults to CONFLUENCE_INDEX_DB or confluence2md-index.db"),
+			mcp.Description("Optional path to SQLite DB. Defaults to ERIS_DB or eris.db"),
 		),
 		mcp.WithNumber("maxChars",
 			mcp.Description(fmt.Sprintf("Most characters (Unicode code points) of text to return. Default %d, max %d. "+

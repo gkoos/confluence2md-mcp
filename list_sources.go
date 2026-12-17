@@ -5,19 +5,19 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/gkoos/confluence2md-indexer/pkg/indexerapi"
+	"github.com/gkoos/eris/pkg/indexerapi"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )
 
-// listSourcesTool registers confluence.list_sources, which names the sources an index
+// listSourcesTool registers eris.list_sources, which names the sources an index
 // holds with their document and chunk counts, so a model can pick ids for the sources
 // filter instead of guessing them.
 func listSourcesTool(s *server.MCPServer, name string) {
 	tool := mcp.NewTool(name,
 		mcp.WithDescription("List the sources in a local SQLite index with their type and document and chunk counts"),
 		mcp.WithString("dbPath",
-			mcp.Description("Optional path to SQLite DB. Defaults to CONFLUENCE_INDEX_DB, then the configuration file, then confluence2md-index.db"),
+			mcp.Description("Optional path to SQLite DB. Defaults to ERIS_DB, then the configuration file, then eris.db"),
 		),
 	)
 

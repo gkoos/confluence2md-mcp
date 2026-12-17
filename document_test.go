@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/pkg/indexerapi"
+	"github.com/gkoos/eris/pkg/indexerapi"
 )
 
 func TestAddPageCountsCodePoints(t *testing.T) {

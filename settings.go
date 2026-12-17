@@ -6,26 +6,22 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gkoos/confluence2md-indexer/pkg/indexerapi"
+	"github.com/gkoos/eris/pkg/indexerapi"
 )
 
 const (
-	envIndexDB     = "CONFLUENCE_INDEX_DB"
-	envIndexConfig = "CONFLUENCE_INDEX_CONFIG"
-	// envIndexerConfig is the variable the indexer CLI reads; honouring it lets one
-	// exported path serve both tools.
-	envIndexerConfig = "CONFLUENCE2MD_CONFIG"
-	defaultDBFile    = "confluence2md-index.db"
+	envDB         = "ERIS_DB"
+	envConfig     = "ERIS_CONFIG"
+	defaultDBFile = "eris.db"
 )
 
 // loadSettings reads the configuration file on every call, so an edit applies to the
-// next tool call without restarting the server. No file is configured by default: unlike
-// the indexer CLI, the server never picks up a config.yaml from its working directory.
+// next tool call without restarting the server. The file is named by ERIS_CONFIG,
+// the same variable the indexer CLI reads, so one exported path serves both tools.
+// No file is configured by default: unlike the indexer CLI, the server never picks
+// up a config.yaml from its working directory.
 func loadSettings() (*indexerapi.Settings, error) {
-	path := strings.TrimSpace(os.Getenv(envIndexConfig))
-	if path == "" {
-		path = strings.TrimSpace(os.Getenv(envIndexerConfig))
-	}
+	path := strings.TrimSpace(os.Getenv(envConfig))
 	if path == "" {
 		return &indexerapi.Settings{}, nil
 	}
@@ -37,13 +33,13 @@ func loadSettings() (*indexerapi.Settings, error) {
 	return settings, nil
 }
 
-// resolveDBPath picks the index: the dbPath argument, then CONFLUENCE_INDEX_DB, then
+// resolveDBPath picks the index: the dbPath argument, then ERIS_DB, then
 // db.path from the configuration file, then the default file name.
 func resolveDBPath(args map[string]any, settings *indexerapi.Settings) string {
 	if path := getString(args, "dbPath", ""); path != "" {
 		return path
 	}
-	if path := os.Getenv(envIndexDB); path != "" {
+	if path := os.Getenv(envDB); path != "" {
 		return path
 	}
 	if path := settings.DBPath(); path != "" {

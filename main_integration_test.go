@@ -29,7 +29,7 @@ func TestMCPStdioSmoke(t *testing.T) {
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, exePath)
-	cmd.Env = append(os.Environ(), "CONFLUENCE_INDEX_DB="+missingDBPath)
+	cmd.Env = append(os.Environ(), "ERIS_DB="+missingDBPath)
 
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -88,17 +88,17 @@ func TestMCPStdioSmoke(t *testing.T) {
 
 	listMsg := readMCP(t, reader, 8*time.Second)
 	assertResponseID(t, listMsg, 2)
-	assertHasTool(t, listMsg, "confluence.search")
-	assertHasTool(t, listMsg, "confluence.list_spaces")
-	assertHasTool(t, listMsg, "confluence.stats")
-	assertHasTool(t, listMsg, "confluence.facets")
+	assertHasTool(t, listMsg, "eris.search")
+	assertHasTool(t, listMsg, "eris.list_spaces")
+	assertHasTool(t, listMsg, "eris.stats")
+	assertHasTool(t, listMsg, "eris.facets")
 
 	sendMCP(t, stdin, map[string]any{
 		"jsonrpc": "2.0",
 		"id":      3,
 		"method":  "tools/call",
 		"params": map[string]any{
-			"name": "confluence.search",
+			"name": "eris.search",
 			"arguments": map[string]any{
 				"query": "smoke test query",
 				"mode":  "hybrid",
@@ -115,7 +115,7 @@ func buildServerBinary(t *testing.T) string {
 	t.Helper()
 
 	buildBinaryOnce.Do(func() {
-		exeName := "confluence2md-mcp-test"
+		exeName := "eris-mcp-test"
 		if runtime.GOOS == "windows" {
 			exeName += ".exe"
 		}
@@ -124,7 +124,7 @@ func buildServerBinary(t *testing.T) string {
 		if err != nil {
 			cacheRoot = os.TempDir()
 		}
-		cacheDir := filepath.Join(cacheRoot, "confluence2md-mcp")
+		cacheDir := filepath.Join(cacheRoot, "eris-mcp")
 		if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 			builtBinaryErr = fmt.Errorf("create cache dir: %w", err)
 			return

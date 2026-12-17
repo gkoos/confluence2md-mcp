@@ -2,8 +2,8 @@ package main
 
 import "github.com/mark3labs/mcp-go/mcp"
 
-// searchArgumentOptions is the argument surface shared by confluence.search and
-// confluence.facets. Both build the same indexer request, so a filter or embedding
+// searchArgumentOptions is the argument surface shared by eris.search and
+// eris.facets. Both build the same indexer request, so a filter or embedding
 // override added here works in either tool and the two cannot drift apart.
 func searchArgumentOptions() []mcp.ToolOption {
 	return []mcp.ToolOption{
@@ -12,7 +12,7 @@ func searchArgumentOptions() []mcp.ToolOption {
 			mcp.Description("Search query text"),
 		),
 		mcp.WithString("dbPath",
-			mcp.Description("Optional path to SQLite DB. Defaults to CONFLUENCE_INDEX_DB or confluence2md-index.db"),
+			mcp.Description("Optional path to SQLite DB. Defaults to ERIS_DB or eris.db"),
 		),
 		mcp.WithString("mode",
 			mcp.Description("Retrieval mode: hybrid, lexical, or vector"),
@@ -40,7 +40,7 @@ func searchArgumentOptions() []mcp.ToolOption {
 		mcp.WithString("fromDate", mcp.Description("Optional lower bound YYYY-MM-DD")),
 		mcp.WithString("toDate", mcp.Description("Optional upper bound YYYY-MM-DD")),
 		mcp.WithArray("spaces", mcp.Description("Filter by any of these space keys; wins over spaceKey"), mcp.WithStringItems()),
-		mcp.WithArray("sources", mcp.Description("Filter by any of these source ids; confluence.list_sources names them"), mcp.WithStringItems()),
+		mcp.WithArray("sources", mcp.Description("Filter by any of these source ids; eris.list_sources names them"), mcp.WithStringItems()),
 		mcp.WithString("host", mcp.Description("Optional filter by crawled site host")),
 		mcp.WithString("author", mcp.Description("Filter by creator or last modifier name, case-insensitive")),
 		mcp.WithString("createdBy", mcp.Description("Filter by creator name only")),

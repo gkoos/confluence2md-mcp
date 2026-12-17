@@ -1,6 +1,6 @@
 # Binaries
-/confluence2md-mcp
-/confluence2md-mcp.exe
+/eris-mcp
+/eris-mcp.exe
 
 # Build artifacts
 dist/
@@ -19,3 +19,6 @@ coverage.out
 Thumbs.db
 .idea/
 .vscode/
+
+# Local editor/assistant settings
+.claude/settings.local.json
