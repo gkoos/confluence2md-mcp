@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.0](https://github.com/gkoos/eris-mcp/compare/v0.7.0...v1.0.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* rename to eris-mcp ([#44](https://github.com/gkoos/eris-mcp/issues/44))
+
+### Features
+
+* rename to eris-mcp ([#44](https://github.com/gkoos/eris-mcp/issues/44)) ([8d84e87](https://github.com/gkoos/eris-mcp/commit/8d84e87900a7a630560fd76a56e816b873feb500))
+
 ## [0.7.0](https://github.com/gkoos/confluence2md-mcp/compare/v0.6.0...v0.7.0) (2026-12-17)
 
 
